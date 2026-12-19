@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ultron</string>
+    <string name="a11y_label">Ultron Phone Control</string>
+    <string name="a11y_desc">Ultron ko screen padhne, tap, scroll, type aur apps control karne deta hai.</string>
+</resources>
