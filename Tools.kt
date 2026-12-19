@@ -1,0 +1,60 @@
+package com.ultron.assistant
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+object Tools {
+    private fun p(type: String, desc: String, enum: List<String>? = null): JSONObject {
+        val o = JSONObject().put("type", type).put("description", desc)
+        if (enum != null) o.put("enum", JSONArray(enum))
+        return o
+    }
+
+    private fun fn(name: String, desc: String, props: Map<String, JSONObject> = emptyMap(), req: List<String> = emptyList()): JSONObject {
+        val o = JSONObject().put("name", name).put("description", desc)
+        if (props.isNotEmpty()) {
+            val pr = JSONObject()
+            props.forEach { (k, v) -> pr.put(k, v) }
+            o.put("parameters", JSONObject().put("type", "OBJECT").put("properties", pr).put("required", JSONArray(req)))
+        }
+        return o
+    }
+
+    fun declarations(): JSONArray {
+        val s = "STRING"; val i = "INTEGER"; val b = "BOOLEAN"; val n = "NUMBER"
+        return JSONArray().apply {
+            put(fn("open_app", "Open an installed app by its name (e.g. YouTube, WhatsApp, Camera, Settings).", mapOf("name" to p(s, "App name")), listOf("name")))
+            put(fn("read_screen", "Read everything visible on the phone screen: texts, buttons, input fields with their tap coordinates. Use before tapping."))
+            put(fn("screen_vision", "Take a screenshot and answer a visual question about it (images, layout, things not readable as text).", mapOf("question" to p(s, "What to look for")), listOf("question")))
+            put(fn("tap", "Tap the screen at pixel coordinates (get them from read_screen).", mapOf("x" to p(i, "x pixel"), "y" to p(i, "y pixel")), listOf("x", "y")))
+            put(fn("long_press", "Long press at pixel coordinates.", mapOf("x" to p(i, "x pixel"), "y" to p(i, "y pixel")), listOf("x", "y")))
+            put(fn("tap_text", "Tap the on-screen element whose text or description matches.", mapOf("text" to p(s, "Visible text of the element")), listOf("text")))
+            put(fn("swipe", "Swipe from one point to another.", mapOf(
+                "x1" to p(i, "start x"), "y1" to p(i, "start y"), "x2" to p(i, "end x"), "y2" to p(i, "end y"),
+                "duration_ms" to p(i, "duration in ms, default 350")
+            ), listOf("x1", "y1", "x2", "y2")))
+            put(fn("scroll", "Scroll the current screen. 'down' reveals content further down the page.", mapOf("direction" to p(s, "direction", listOf("up", "down", "left", "right"))), listOf("direction")))
+            put(fn("type_text", "Type text into the focused (or first) input field.", mapOf("text" to p(s, "Text to type"), "clear" to p(b, "Replace existing text instead of appending")), listOf("text")))
+            put(fn("press_key", "Press a system key or action.", mapOf("key" to p(s, "key", listOf("back", "home", "recents", "notifications", "quick_settings", "lock_screen", "screenshot", "power_menu", "enter"))), listOf("key")))
+            put(fn("send_whatsapp", "Send a WhatsApp message to a contact name or phone number. Sends it immediately.", mapOf("to" to p(s, "Contact name or number"), "message" to p(s, "Message text")), listOf("to", "message")))
+            put(fn("send_sms", "Send an SMS to a contact name or phone number.", mapOf("to" to p(s, "Contact name or number"), "message" to p(s, "Message text")), listOf("to", "message")))
+            put(fn("make_call", "Call a contact name or phone number.", mapOf("to" to p(s, "Contact name or number")), listOf("to")))
+            put(fn("web_search", "Search Google in the browser.", mapOf("query" to p(s, "Search query")), listOf("query")))
+            put(fn("open_url", "Open a website in the browser.", mapOf("url" to p(s, "URL")), listOf("url")))
+            put(fn("set_alarm", "Set an alarm (24h clock).", mapOf("hour" to p(i, "0-23"), "minute" to p(i, "0-59"), "label" to p(s, "label")), listOf("hour", "minute")))
+            put(fn("set_timer", "Start a countdown timer.", mapOf("seconds" to p(i, "duration in seconds")), listOf("seconds")))
+            put(fn("torch", "Turn the flashlight on or off.", mapOf("on" to p(b, "true=on")), listOf("on")))
+            put(fn("volume", "Change media volume.", mapOf("action" to p(s, "action", listOf("up", "down", "mute", "set")), "percent" to p(i, "0-100, for set")), listOf("action")))
+            put(fn("media", "Control media playback.", mapOf("action" to p(s, "action", listOf("play_pause", "next", "previous"))), listOf("action")))
+            put(fn("get_battery", "Get battery level and charging state."))
+            put(fn("look_camera", "Take a photo with the phone camera and answer a question about what it shows (e.g. what is in front of me, describe me, read this text).", mapOf(
+                "question" to p(s, "What to look at / answer"),
+                "camera" to p(s, "front = selfie camera (use when user says 'me', 'mujhe', 'mera'), back = rear camera", listOf("front", "back"))
+            ), listOf("question")))
+            put(fn("camera_live", "Turn live camera mode on or off. When on, the camera preview stays visible and Ultron keeps describing what it sees.", mapOf("on" to p(b, "true=start"), "camera" to p(s, "camera", listOf("front", "back"))), listOf("on")))
+            put(fn("remember", "Save a fact about the user to long-term memory.", mapOf("fact" to p(s, "The fact")), listOf("fact")))
+            put(fn("open_settings", "Open a system settings page (use for wifi/bluetooth, which cannot be toggled directly).", mapOf("page" to p(s, "page", listOf("main", "wifi", "bluetooth", "display", "sound", "apps", "battery", "location", "accessibility"))), listOf("page")))
+            put(fn("wait", "Wait a few seconds for a screen to load.", mapOf("seconds" to p(n, "1-10")), listOf("seconds")))
+        }
+    }
+}
