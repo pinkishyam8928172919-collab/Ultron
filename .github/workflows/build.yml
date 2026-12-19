@@ -1,0 +1,43 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put files in Android folders
+        run: |
+          mkdir -p app/src/main/java/com/ultron/assistant app/src/main/assets app/src/main/res/values app/src/main/res/xml app/src/main/res/drawable
+          mv -f *.kt app/src/main/java/com/ultron/assistant/ || true
+          mv -f index.html style.css app.js app/src/main/assets/ || true
+          mv -f strings.xml themes.xml app/src/main/res/values/ || true
+          mv -f accessibility_service_config.xml app/src/main/res/xml/ || true
+          mv -f ic_launcher.xml app/src/main/res/drawable/ || true
+          mv -f AndroidManifest.xml app/src/main/ || true
+          mv -f build.gradle app/ || true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk Ultron.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ultron-APK
+          path: Ultron.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Ultron.apk --title "Ultron APK" --notes "Latest build"
