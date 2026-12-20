@@ -11,7 +11,8 @@ import java.util.Locale
 
 class Brain {
     private val history = ArrayList<JSONObject>()
-    private val models = listOf("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.0-flash")
+    @Volatile private var models = listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash")
+    @Volatile private var listed = false
     @Volatile private var modelIdx = 0
     private val TERMINAL = setOf(
         "torch", "volume", "media", "set_alarm", "set_timer", "send_whatsapp", "send_sms", "make_call", "web_search", "open_url",
@@ -41,6 +42,10 @@ class Brain {
                 val conn = URL("https://generativelanguage.googleapis.com/v1beta/models/${models[idx]}:generateContent")
                     .openConnection() as HttpURLConnection
                 try {
+                    body.optJSONObject("generationConfig")?.optJSONObject("thinkingConfig")?.let { tc ->
+                        tc.remove("thinkingBudget"); tc.remove("thinkingLevel")
+                        if (models[idx].startsWith("gemini-3")) tc.put("thinkingLevel", "minimal") else tc.put("thinkingBudget", 0)
+                    }
                     conn.requestMethod = "POST"
                     conn.connectTimeout = 10000
                     conn.readTimeout = 60000
@@ -70,7 +75,35 @@ class Brain {
             if (last.first != 0 && last.first != 429 && last.first < 500) break
             Thread.sleep(700)
         }
+        if (last.first == 404 && !listed) {
+            listed = true
+            if (refreshModels(key)) { modelIdx = 0; return post(key, body) }
+        }
         return last
+    }
+
+    /** If the built-in model names are gone, ask the API which flash models this key can use. */
+    private fun refreshModels(key: String): Boolean {
+        return try {
+            val conn = URL("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200").openConnection() as HttpURLConnection
+            conn.connectTimeout = 10000
+            conn.readTimeout = 15000
+            conn.setRequestProperty("x-goog-api-key", key)
+            val txt = try { conn.inputStream.bufferedReader().use { it.readText() } } finally { conn.disconnect() }
+            val arr = JSONObject(txt).optJSONArray("models") ?: return false
+            val found = ArrayList<String>()
+            for (i in 0 until arr.length()) {
+                val m = arr.getJSONObject(i)
+                val name = m.optString("name").removePrefix("models/")
+                val methods = m.optJSONArray("supportedGenerationMethods")?.toString() ?: ""
+                if (methods.contains("generateContent") && Regex("^gemini-[0-9.]+-flash(-lite)?$").matches(name)) found.add(name)
+            }
+            if (found.isEmpty()) return false
+            fun ver(n: String): Double =
+                Regex("[0-9.]+").find(n)?.value?.split('.')?.fold(0.0) { a, s -> a * 100 + (s.toDoubleOrNull() ?: 0.0) } ?: 0.0
+            models = found.sortedWith(compareByDescending<String> { ver(it) }.thenBy { it.contains("lite") })
+            true
+        } catch (_: Throwable) { false }
     }
 
     private fun errorText(code: Int, body: String): String = when {
