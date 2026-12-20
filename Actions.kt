@@ -15,6 +15,9 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
+import android.app.NotificationManager
+import android.telecom.TelecomManager
 import android.os.Environment
 import android.os.StatFs
 import android.provider.CalendarContract
@@ -88,6 +91,13 @@ object Actions {
         "copy_text" -> copyText(a.optString("text"))
         "share_text" -> shareText(a.optString("text"))
         "device_info" -> deviceInfo()
+        "quick_toggle" -> quickToggle(a.optString("tile"), a.optBoolean("on", true))
+        "dnd" -> dnd(a.optBoolean("on", true))
+        "update_app" -> Updater.start(ctx)
+        "wake_screen" -> wakeScreen()
+        "brightness" -> brightness(a.optInt("percent", 50))
+        "answer_call" -> telecom(true)
+        "end_call" -> telecom(false)
         "wait" -> { Thread.sleep(a.optInt("seconds", 1).coerceIn(1, 10) * 1000L); "waited" }
         else -> "ERROR: unknown tool $name"
     }
@@ -276,6 +286,69 @@ object Actions {
         val st = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
         return "battery ${level * 100 / scale}%, ${if (charging) "charging" else "not charging"}"
+    }
+
+    // ---------- settings toggles ----------
+    private val tileNames = mapOf(
+        "wifi" to listOf("Wi-Fi", "WiFi", "Internet", "वाई-फ़ाई", "वाई-फाई"),
+        "bluetooth" to listOf("Bluetooth", "ब्लूटूथ"),
+        "hotspot" to listOf("Hotspot", "Mobile Hotspot", "Personal Hotspot", "हॉटस्पॉट"),
+        "data" to listOf("Mobile data", "Mobile Data", "Cellular data", "मोबाइल डेटा"),
+        "airplane" to listOf("Airplane mode", "Flight mode", "Airplane", "एयरप्लेन मोड", "फ़्लाइट मोड"),
+        "dnd" to listOf("Do Not Disturb", "Do not disturb", "DND", "डू नॉट डिस्टर्ब"),
+        "rotation" to listOf("Auto-rotate", "Auto rotate", "Rotation", "ऑटो-रोटेट"),
+        "location" to listOf("Location", "लोकेशन"),
+        "battery_saver" to listOf("Battery Saver", "Battery saver", "Power saving", "बैटरी सेवर"),
+        "nfc" to listOf("NFC")
+    )
+
+    fun quickToggle(tile: String, on: Boolean): String {
+        val names = tileNames[tile] ?: return "ERROR: unknown tile"
+        val s = UltronA11y.instance ?: return NEED_A11Y
+        s.press("quick_settings")
+        Thread.sleep(650)
+        var res = s.toggleTile(names, on)
+        if (res.startsWith("ERROR: tile not found")) { Thread.sleep(500); res = s.toggleTile(names, on) }
+        if (res.startsWith("ERROR")) { s.press("back"); return res }
+        val needsLook = tile == "wifi" || tile == "data" || res.contains("unknown")
+        Thread.sleep(450)
+        if (needsLook) return res + ". Panel/dialog khula rakha hai. Screen abhi: " + s.dumpScreen().take(1500) + " (agar switch dikhe to tap_text/tap se on/off karo, phir back)"
+        s.press("back")
+        return res
+    }
+
+    fun dnd(on: Boolean): String {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.isNotificationPolicyAccessGranted) {
+            nm.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_NONE else NotificationManager.INTERRUPTION_FILTER_ALL)
+            return "do not disturb " + (if (on) "on" else "off")
+        }
+        return quickToggle("dnd", on)
+    }
+
+    private fun wakeScreen(): String {
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+        @Suppress("DEPRECATION")
+        val wl = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "ultron:wake")
+        wl.acquire(5000)
+        return "screen on (lock screen unlock karna user ko padega)"
+    }
+
+    private fun brightness(pct: Int): String {
+        if (!Settings.System.canWrite(ctx)) {
+            ctx.startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return "ERROR: Modify system settings permission allow karni padegi, settings page khol diya"
+        }
+        Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+        Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS, pct.coerceIn(0, 100) * 255 / 100)
+        return "brightness $pct%"
+    }
+
+    @Suppress("MissingPermission")
+    private fun telecom(answer: Boolean): String {
+        if (!granted(Manifest.permission.ANSWER_PHONE_CALLS)) return "ERROR: call answer permission nahi hai"
+        val tm = ctx.getSystemService(Context.TELECOM_SERVICE) as TelecomManager
+        return if (answer) { tm.acceptRingingCall(); "call utha liya" } else { if (tm.endCall()) "call kat diya" else "ERROR: koi active call nahi mili" }
     }
 
     // ---------- productivity / dev ----------

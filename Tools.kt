@@ -67,6 +67,16 @@ object Tools {
             put(fn("copy_text", "Copy text to the clipboard.", mapOf("text" to p(s, "Text")), listOf("text")))
             put(fn("share_text", "Open the share sheet with some text.", mapOf("text" to p(s, "Text")), listOf("text")))
             put(fn("device_info", "Phone model, Android version, free RAM, free storage, internet status."))
+            put(fn("quick_toggle", "Turn a phone setting on/off by tapping its Quick Settings tile (works for wifi, bluetooth, hotspot, data, airplane, dnd, rotation, location, battery_saver, nfc). Result says the previous state; if unsure, call read_screen to verify.", mapOf(
+                "tile" to p(s, "which setting", listOf("wifi", "bluetooth", "hotspot", "data", "airplane", "dnd", "rotation", "location", "battery_saver", "nfc")),
+                "on" to p(b, "true=turn on, false=turn off")
+            ), listOf("tile", "on")))
+            put(fn("dnd", "Turn Do Not Disturb on or off.", mapOf("on" to p(b, "true=on")), listOf("on")))
+            put(fn("update_app", "Download and install the latest version of the Ultron app itself (opens the installer)."))
+            put(fn("wake_screen", "Switch the screen on."))
+            put(fn("brightness", "Set screen brightness percent.", mapOf("percent" to p(i, "0-100")), listOf("percent")))
+            put(fn("answer_call", "Answer the ringing phone call."))
+            put(fn("end_call", "End the current phone call."))
             put(fn("wait", "Wait a few seconds for a screen to load.", mapOf("seconds" to p(n, "1-10")), listOf("seconds")))
         }
     }

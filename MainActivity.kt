@@ -305,6 +305,12 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun hasApiKey(): Boolean = UltronCore.apiKey().isNotBlank()
         @JavascriptInterface fun saveApiKey(k: String) { UltronCore.saveApiKey(k) }
         @JavascriptInterface fun saveElevenLabs(key: String, male: String, female: String) { UltronCore.saveEleven(key, male, female) }
+        @JavascriptInterface fun updateApp() {
+            Thread {
+                val r = Actions.run("update_app", JSONObject())
+                UltronCore.ui?.toast(r.removePrefix("ERROR: "))
+            }.start()
+        }
         @JavascriptInterface fun hasElevenLabs(): Boolean = UltronCore.elevenKey().isNotBlank()
         @JavascriptInterface fun setVoice(core: String, rate: Double, vol: Double) {
             UltronCore.setVoice(core, rate.toFloat(), vol.toFloat())

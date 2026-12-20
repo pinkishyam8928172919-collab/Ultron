@@ -375,6 +375,11 @@
             showToast(set ? 'ELEVENLABS SAVED' : 'ELEVENLABS CLEARED');
         });
         syncElevenUI();
+        document.getElementById('btn-update-app').addEventListener('click', () => {
+            if (hasNative() && typeof window.UltronNative.updateApp === 'function') {
+                try { window.UltronNative.updateApp(); showToast('CHECKING UPDATE...'); } catch {}
+            } else { showToast('UPDATE ONLY IN THE APP'); }
+        });
 
         // Voice Core + Sliders
         const speedSlider = document.getElementById('voice-speed-slider');

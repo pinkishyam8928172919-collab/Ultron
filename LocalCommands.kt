@@ -11,6 +11,43 @@ object LocalCommands {
         val t = raw.trim().lowercase().trimEnd('.', '!', '?', '।')
         if (t.split(" ").size > 6) return null
 
+        if (has(t, "update karo", "app update", "update app", "naya version", "ultron update", "apdate")) {
+            val res = Actions.run("update_app", JSONObject())
+            return r(if (res.startsWith("ERROR")) res.removePrefix("ERROR: ") else "Update download ho raha hai.", "update_app")
+        }
+        val tile = when {
+            has(t, "wifi", "wi-fi", "वाईफाई", "वाई-फाई") -> "wifi"
+            has(t, "bluetooth", "ब्लूटूथ") -> "bluetooth"
+            has(t, "hotspot", "हॉटस्पॉट") -> "hotspot"
+            has(t, "mobile data", "net on", "net off", "internet on", "internet off", "data on", "data off", "डेटा") -> "data"
+            has(t, "airplane", "flight mode", "एयरप्लेन") -> "airplane"
+            has(t, "do not disturb", "dnd", "डू नॉट डिस्टर्ब") -> "dnd"
+            has(t, "auto rotate", "rotation") -> "rotation"
+            has(t, "location on", "location off", "gps") -> "location"
+            else -> null
+        }
+        if (tile != null) {
+            val off = has(t, " off", "band", "बंद", "disable")
+            val on = has(t, " on", "chalu", "start", "चालू", "enable", "shuru")
+            if (off || on) {
+                val res = if (tile == "dnd") Actions.run("dnd", JSONObject().put("on", !off))
+                          else Actions.run("quick_toggle", JSONObject().put("tile", tile).put("on", !off))
+                if (res.startsWith("ERROR")) return r(res.removePrefix("ERROR: "), "quick_toggle")
+                if (res.contains("Screen abhi")) return null
+                return r(if (off) "Band kar diya, Boss." else "Chalu kar diya, Boss.", "quick_toggle")
+            }
+        }
+        if (has(t, "mic band", "mic off", "stop listening", "bas karo", "ruk jao", "बस करो", "चुप हो जाओ")) {
+            UltronCore.stopAll()
+            return r("Theek hai, Boss.", "stop_mic")
+        }
+        if (has(t, "call utha", "call receive", "phone utha")) { Actions.run("answer_call", JSONObject()); return r("Call utha li.", "answer_call") }
+        if (has(t, "call kaat", "call cut", "phone kaat")) { Actions.run("end_call", JSONObject()); return r("Call kaat di.", "end_call") }
+        Regex("^(.{2,25}?)\\s+(?:ko\\s+)?(?:call|phone)\\s*(?:karo|kar do|lagao|lagana|kar)$").find(t)?.let { m ->
+            val who = m.groupValues[1].trim()
+            val res = Actions.run("make_call", JSONObject().put("to", who))
+            if (!res.startsWith("ERROR")) return r("$who ko call laga di.", "make_call")
+        }
         if (has(t, "torch", "flashlight", "टॉर्च")) {
             val off = has(t, "off", "band", "bujha", "बंद", "बुझा")
             Actions.run("torch", JSONObject().put("on", !off))

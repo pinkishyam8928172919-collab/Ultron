@@ -97,9 +97,11 @@ class Speaker(ctx: Context) : TextToSpeech.OnInitListener {
                 conn.doOutput = true
                 conn.setRequestProperty("xi-api-key", UltronCore.elevenKey())
                 conn.setRequestProperty("Content-Type", "application/json")
-                val body = JSONObject().put("text", text).put("model_id", "eleven_flash_v2_5")
-                    .put("voice_settings", JSONObject().put("stability", 0.45).put("similarity_boost", 0.8)
-                        .put("speed", UltronCore.rate.toDouble().coerceIn(0.7, 1.2)))
+                val body = JSONObject().put("text", text).put("model_id", "eleven_turbo_v2_5")
+                    .put("voice_settings", JSONObject().put("stability", 0.5).put("similarity_boost", 0.75)
+                        .put("style", 0.15).put("use_speaker_boost", true)
+                        .put("speed", (UltronCore.rate * 1.12).coerceIn(0.7, 1.2)))
+                if (Regex("[\\u0900-\\u097F]").containsMatchIn(text)) body.put("language_code", "hi")
                 conn.outputStream.use { it.write(body.toString().toByteArray()) }
                 val code = conn.responseCode
                 if (code !in 200..299) {
