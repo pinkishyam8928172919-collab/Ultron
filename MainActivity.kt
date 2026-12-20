@@ -158,6 +158,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         UltronCore.camera = camSink
+        if (granted(Manifest.permission.RECORD_AUDIO)) { ensureService(); if (UltronCore.wakeEnabled && !UltronCore.convo) UltronCore.resumeWake() }
         if (awaitingSettings) {
             awaitingSettings = false
             nextGrantStep()
@@ -211,7 +212,8 @@ class MainActivity : AppCompatActivity() {
             1 -> {
                 val list = mutableListOf(
                     Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA,
-                    Manifest.permission.SEND_SMS, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS
+                    Manifest.permission.SEND_SMS, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS,
+                    Manifest.permission.ANSWER_PHONE_CALLS
                 )
                 if (Build.VERSION.SDK_INT >= 33) list.add(Manifest.permission.POST_NOTIFICATIONS)
                 val need = list.filter { !granted(it) }
@@ -302,6 +304,8 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun isOnline(): Boolean = UltronCore.isOnline()
         @JavascriptInterface fun hasApiKey(): Boolean = UltronCore.apiKey().isNotBlank()
         @JavascriptInterface fun saveApiKey(k: String) { UltronCore.saveApiKey(k) }
+        @JavascriptInterface fun saveElevenLabs(key: String, male: String, female: String) { UltronCore.saveEleven(key, male, female) }
+        @JavascriptInterface fun hasElevenLabs(): Boolean = UltronCore.elevenKey().isNotBlank()
         @JavascriptInterface fun setVoice(core: String, rate: Double, vol: Double) {
             UltronCore.setVoice(core, rate.toFloat(), vol.toFloat())
         }

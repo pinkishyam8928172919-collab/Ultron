@@ -76,6 +76,7 @@
         const hasNative = () => typeof window.UltronNative !== 'undefined' && window.UltronNative !== null;
 
         let appState = loadState();
+        let micOn = false; // mic toggle: stays on until user turns it off
         let voicePhase = 'idle'; // 'idle' | 'listening' | 'thinking' | 'speaking'
         let voiceTimers = [];
         let activeRecognition = null;
@@ -350,6 +351,30 @@
             syncKeyUI();
             showToast(key ? 'API KEY SAVED' : 'API KEY CLEARED');
         });
+
+        // ElevenLabs voice (key + voice ids are stored natively on the phone only)
+        const elStat = document.getElementById('eleven-status-text');
+        function syncElevenUI() {
+            let ok = false;
+            if (hasNative() && typeof window.UltronNative.hasElevenLabs === 'function') {
+                try { ok = !!window.UltronNative.hasElevenLabs(); } catch {}
+            }
+            elStat.textContent = ok ? 'READY' : 'NOT SET';
+            elStat.style.color = ok ? 'var(--accent)' : 'rgba(255,255,255,0.45)';
+        }
+        document.getElementById('btn-save-eleven').addEventListener('click', () => {
+            const k = document.getElementById('eleven-key-input');
+            const m = document.getElementById('eleven-male-input');
+            const f = document.getElementById('eleven-female-input');
+            if (hasNative() && typeof window.UltronNative.saveElevenLabs === 'function') {
+                try { window.UltronNative.saveElevenLabs(k.value.trim(), m.value.trim(), f.value.trim()); } catch {}
+            }
+            const set = !!k.value.trim();
+            k.value = ''; m.value = ''; f.value = '';
+            syncElevenUI();
+            showToast(set ? 'ELEVENLABS SAVED' : 'ELEVENLABS CLEARED');
+        });
+        syncElevenUI();
 
         // Voice Core + Sliders
         const speedSlider = document.getElementById('voice-speed-slider');
@@ -753,7 +778,8 @@
 
         function setVoicePhase(state, text = '', engine = '') {
             voicePhase = state;
-            const isActive = state !== 'idle';
+            const isActive = state !== 'idle' || micOn;
+            window.__uPhase = state; window.__uHeld = micOn;
 
             // STRICT MIC-ONLY BACK CIRCLE CONTROL
             appShell.classList.toggle('mic-active', isActive);
@@ -784,6 +810,8 @@
         // Exposed Android WebView Callbacks
         window.onVoiceState = function(payload = {}) {
             const st = (payload.state || 'idle').toLowerCase();
+            if (st === 'mic_on') { micOn = true; setVoicePhase('listening', ''); return; }
+            if (st === 'mic_off') { micOn = false; setVoicePhase('idle', ''); return; }
             const txt = payload.transcript
                 ? `"${payload.transcript}"`
                 : (st === 'listening' ? 'Listening...' : '');
@@ -939,7 +967,8 @@
                 return;
             }
 
-            if (voicePhase !== 'idle') {
+            if (micOn || voicePhase !== 'idle') {
+                micOn = false;
                 clearVoiceTimers();
                 if (hasNative() && typeof window.UltronNative.stopMic === 'function') {
                     try { window.UltronNative.stopMic(); } catch {}
@@ -949,6 +978,7 @@
             }
 
             clearVoiceTimers();
+            if (hasNative()) micOn = true;
             setVoicePhase('listening', 'Listening... Speak now', hasNative() ? 'NATIVE' : 'VOICE');
 
             if (hasNative() && typeof window.UltronNative.startMic === 'function') {
@@ -1034,7 +1064,8 @@
     }
 
     function frame(t) {
-        const ph = (typeof voicePhase === 'string') ? voicePhase : 'idle';
+        let ph = window.__uPhase || 'idle';
+        if (ph === 'idle' && window.__uHeld) ph = 'listening';
         let tgt = 0;
         if (ph === 'listening') {
             const native = (typeof hasNative === 'function') && hasNative();

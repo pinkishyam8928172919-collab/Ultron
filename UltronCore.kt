@@ -40,6 +40,7 @@ object UltronCore {
     @Volatile var ui: UiSink? = null
     @Volatile var camera: CameraSink? = null
     @Volatile var live = false
+    @Volatile var convo = false   // mic toggle ON: keep listening until the user turns it off
 
     @Volatile var core = "male"
     @Volatile var rate = 1.0f
@@ -57,7 +58,7 @@ object UltronCore {
         core = prefs.getString("core", "male") ?: "male"
         rate = prefs.getFloat("rate", 1.0f)
         volume = prefs.getFloat("volume", 1.0f)
-        wakeEnabled = prefs.getBoolean("wake", false)
+        wakeEnabled = prefs.getBoolean("wake", true)
         memoryEnabled = prefs.getBoolean("memEnabled", true)
         loadMemories()
 
@@ -89,6 +90,17 @@ object UltronCore {
         prefs.edit().putBoolean("wake", on).apply()
         if (on) voice.startWake() else voice.stopWake()
     }
+
+    fun saveEleven(key: String, male: String, female: String) {
+        prefs.edit().putString("el_key", key.trim()).putString("el_male", male.trim()).putString("el_female", female.trim()).apply()
+    }
+    private const val EL_KEY = "sk_df96505521a7b4c0fcf1265f340c83550304f7317ea70ee0"
+    private const val EL_MALE = "JknbGokqTlVNjq5ipABy"
+    private const val EL_FEMALE = "GatQafAxauPy4OcraPrW"
+    fun elevenKey(): String = (prefs.getString("el_key", "") ?: "").ifBlank { EL_KEY }
+    fun elevenVoiceId(c: String): String =
+        (prefs.getString(if (c == "male") "el_male" else "el_female", "") ?: "").ifBlank { if (c == "male") EL_MALE else EL_FEMALE }
+    fun elevenReady(): Boolean = elevenKey().isNotBlank() && elevenVoiceId(core).isNotBlank()
 
     fun isOnline(): Boolean {
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -159,16 +171,28 @@ object UltronCore {
 
     // ---------- voice / commands ----------
     fun startCommand() {
+        convo = true
         speaker.stop()
         voice.startCommand()
     }
 
     fun stopAll() {
+        convo = false
         live = false
         speaker.stop()
         voice.stop()
-        ui?.voiceState("idle", "")
+        ui?.voiceState("mic_off", "")
         resumeWake()
+    }
+
+    private fun listenAgain(delayMs: Long) {
+        exec.execute {
+            Thread.sleep(delayMs)
+            if (convo) {
+                ui?.voiceState("listening", "")
+                voice.startCommand()
+            }
+        }
     }
 
     fun resumeWake() {
@@ -176,7 +200,8 @@ object UltronCore {
     }
 
     fun onOrbTap() {
-        ui?.voiceState("listening", "Listening...")
+        if (convo) { stopAll(); return }
+        ui?.voiceState("mic_on", "")
         startCommand()
     }
 
@@ -186,6 +211,11 @@ object UltronCore {
 
     fun handleText(text: String) {
         if (text.isBlank()) {
+            if (convo) {
+                if (voice.lastError == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { stopAll(); return }
+                listenAgain(350)
+                return
+            }
             ui?.voiceState("idle", "")
             resumeWake()
             return
@@ -199,8 +229,13 @@ object UltronCore {
             }
             ui?.response(r.reply, r.engine, r.action, isOnline())
             speaker.speak(r.reply) {
-                ui?.voiceState("idle", "")
-                resumeWake()
+                if (convo) {
+                    ui?.voiceState("idle", "")
+                    listenAgain(120)
+                } else {
+                    ui?.voiceState("idle", "")
+                    resumeWake()
+                }
             }
         }
     }
