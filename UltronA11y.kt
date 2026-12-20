@@ -134,6 +134,27 @@ class UltronA11y : AccessibilityService() {
         return tap(r.centerX().toFloat(), r.centerY().toFloat())
     }
 
+    /** Finds a quick-settings tile by label, reads its state and clicks it if needed. */
+    fun toggleTile(names: List<String>, want: Boolean?): String {
+        val root = rootInActiveWindow ?: return "ERROR: screen unavailable"
+        for (nm in names) {
+            for (n in root.findAccessibilityNodeInfosByText(nm)) {
+                if (!n.isVisibleToUser) continue
+                val c = clickableAncestor(n) ?: continue
+                val sd = if (Build.VERSION.SDK_INT >= 30) (c.stateDescription?.toString() ?: "") else ""
+                val info = (sd + " " + (c.contentDescription?.toString() ?: "") + " " + (n.text?.toString() ?: "")).lowercase()
+                val isOn = c.isChecked || Regex("\\bon\\b").containsMatchIn(info)
+                val isOff = !isOn && Regex("\\boff\\b").containsMatchIn(info)
+                val known = isOn || isOff
+                if (want != null && known && isOn == want) return "already " + (if (want) "on" else "off")
+                return if (c.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                    "tile '$nm' tapped (was " + (if (!known) "unknown" else if (isOn) "on" else "off") + ")"
+                else "ERROR: tile tap fail"
+            }
+        }
+        return "ERROR: tile not found"
+    }
+
     fun clickViewId(id: String): Boolean {
         val root = rootInActiveWindow ?: return false
         val n = root.findAccessibilityNodeInfosByViewId(id).firstOrNull() ?: return false
