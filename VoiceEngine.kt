@@ -17,6 +17,7 @@ class VoiceEngine(private val ctx: Context) {
 
     @Volatile var mode = Mode.OFF
     @Volatile var wakeEnabled = false
+    @Volatile var lastError = 0
 
     var onState: (String, String) -> Unit = { _, _ -> }
     var onFinal: (String) -> Unit = {}
@@ -119,6 +120,7 @@ class VoiceEngine(private val ctx: Context) {
         }
 
         override fun onError(e: Int) {
+            lastError = e
             when (mode) {
                 Mode.COMMAND -> { mode = Mode.OFF; destroy(); onFinal("") }
                 Mode.WAKE -> restartWake(if (e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1500 else 400)
