@@ -45,12 +45,30 @@ class Speaker(ctx: Context) : TextToSpeech.OnInitListener {
             if (!ready) { pending.add(raw to done); return }
         }
         val t = tts ?: run { done(); return }
-        t.setSpeechRate(UltronCore.rate)
-        t.setPitch(if (UltronCore.core == "male") 0.75f else 1.2f)
+        val male = UltronCore.core == "male"
+        pickVoice(t, male)
+        t.setSpeechRate((UltronCore.rate * if (male) 0.93f else 1.04f).coerceIn(0.5f, 2.0f))
+        t.setPitch(if (male) 0.6f else 1.12f)
         val id = "u" + (counter++)
         callbacks[id] = done
         val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, UltronCore.volume) }
         if (t.speak(text, TextToSpeech.QUEUE_FLUSH, params, id) != TextToSpeech.SUCCESS) finish(id)
+    }
+
+    private fun isFemale(n: String) = n.contains("female") || Regex("-(hia|hib|cfn|dfc)-").containsMatchIn(n)
+    private fun isMale(n: String) = (n.contains("male") && !n.contains("female")) || Regex("-(hic|hid|hie)-").containsMatchIn(n)
+
+    private fun pickVoice(t: TextToSpeech, male: Boolean) {
+        try {
+            val online = UltronCore.isOnline()
+            val all = t.voices?.filter {
+                (it.locale.language == "hi" || (it.locale.language == "en" && it.locale.country == "IN")) &&
+                    (online || !it.isNetworkConnectionRequired)
+            } ?: return
+            val hi = all.filter { it.locale.language == "hi" }.ifEmpty { all }
+            val pool = hi.filter { if (male) isMale(it.name.lowercase()) else isFemale(it.name.lowercase()) }.ifEmpty { hi }
+            pool.maxByOrNull { it.quality }?.let { t.voice = it }
+        } catch (_: Throwable) {}
     }
 
     fun stop() {

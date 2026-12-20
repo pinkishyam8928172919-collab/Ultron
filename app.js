@@ -35,7 +35,7 @@
 
         const ULTRON_FALLBACK_REPLIES = {
             male: [
-                'ULTRON online hai. Command bolo, main ready hu.',
+                'ULTRON online, Boss. All systems ready. What shall we accomplish today?',
                 'Systems nominal hain. Koi bhi app open karne ya task ke liye bolo.',
                 'Neural core active hai. Aaj kya build ya control karna hai?'
             ],
@@ -1011,3 +1011,63 @@
             renderExecLogs();
             renderPermissions();
         };
+
+
+// ==========================================
+// WAVEFORM LINE: flat when idle, zig-zag with sound when mic is on
+// ==========================================
+(function () {
+    const cv = document.getElementById('wave-line');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height, N = 56;
+    let level = 0, target = 0, lastSample = 0;
+    const pts = new Array(N).fill(0);
+
+    window.onAudioLevel = function (v) {
+        target = Math.max(0, Math.min(1, Number(v) || 0));
+        lastSample = performance.now();
+    };
+
+    function accent() {
+        return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ff1e2e';
+    }
+
+    function frame(t) {
+        const ph = (typeof voicePhase === 'string') ? voicePhase : 'idle';
+        let tgt = 0;
+        if (ph === 'listening') {
+            const native = (typeof hasNative === 'function') && hasNative();
+            tgt = native ? ((t - lastSample < 400) ? target : 0.04)
+                         : 0.2 + 0.4 * Math.abs(Math.sin(t / 110) * Math.sin(t / 47));
+        } else if (ph === 'speaking') {
+            tgt = 0.35 + 0.45 * Math.abs(Math.sin(t / 140) * Math.sin(t / 57 + 1));
+        } else if (ph === 'thinking') {
+            tgt = 0.12 + 0.08 * Math.sin(t / 180);
+        }
+        level += (tgt - level) * 0.35;
+
+        ctx.clearRect(0, 0, W, H);
+        const mid = H / 2;
+        const col = accent();
+        ctx.lineWidth = 3;
+        ctx.lineJoin = 'miter';
+        ctx.strokeStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = level > 0.03 ? 14 : 0;
+        ctx.globalAlpha = ph === 'idle' ? 0.55 : 1;
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+            const x = 6 + (W - 12) * i / (N - 1);
+            const env = Math.pow(Math.sin(Math.PI * i / (N - 1)), 1.2);
+            const dir = (i % 2 === 0) ? 1 : -1;
+            const want = dir * level * (mid - 6) * env * (0.45 + 0.55 * Math.random());
+            pts[i] += (want - pts[i]) * 0.6;
+            const y = mid + (level < 0.02 ? 0 : pts[i]);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+})();

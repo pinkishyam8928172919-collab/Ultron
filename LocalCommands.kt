@@ -24,6 +24,16 @@ object LocalCommands {
             "recents", "recent apps" -> return press("recents", "Recent apps khol diye.")
             "scroll down", "neeche scroll karo", "नीचे स्क्रॉल करो" -> return scroll("down")
             "scroll up", "upar scroll karo", "ऊपर स्क्रॉल करो" -> return scroll("up")
+            "screenshot", "screenshot lo", "स्क्रीनशॉट लो" -> return press("screenshot", "Screenshot le liya.")
+            "lock", "lock screen", "phone lock karo" -> return press("lock_screen", "Phone lock kar diya.")
+            "notifications", "notification dikhao" -> return press("notifications", "Notifications khol di.")
+            "quick settings" -> return press("quick_settings", "Quick settings khol di.")
+            "play", "pause", "play pause", "gaana roko", "gaana chalao" -> { Actions.run("media", JSONObject().put("action", "play_pause")); return r("Ho gaya.", "media") }
+            "next", "next song", "agla gaana" -> { Actions.run("media", JSONObject().put("action", "next")); return r("Agla gaana.", "media") }
+            "previous song", "pichla gaana" -> { Actions.run("media", JSONObject().put("action", "previous")); return r("Pichla gaana.", "media") }
+            "mute" -> { Actions.volume("mute", 0); return r("Mute kar diya.", "volume") }
+            "wifi", "wifi settings" -> { Actions.run("open_settings", JSONObject().put("page", "wifi")); return r("Wi-Fi settings khol di.", "open_settings") }
+            "bluetooth" -> { Actions.run("open_settings", JSONObject().put("page", "bluetooth")); return r("Bluetooth settings khol di.", "open_settings") }
             "volume up", "volume badhao", "वॉल्यूम बढ़ाओ" -> { Actions.volume("up", 0); return r("Volume badha diya.", "volume") }
             "volume down", "volume kam karo", "वॉल्यूम कम करो" -> { Actions.volume("down", 0); return r("Volume kam kar diya.", "volume") }
         }

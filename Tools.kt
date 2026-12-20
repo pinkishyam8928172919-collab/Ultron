@@ -54,6 +54,19 @@ object Tools {
             put(fn("camera_live", "Turn live camera mode on or off. When on, the camera preview stays visible and Ultron keeps describing what it sees.", mapOf("on" to p(b, "true=start"), "camera" to p(s, "camera", listOf("front", "back"))), listOf("on")))
             put(fn("remember", "Save a fact about the user to long-term memory.", mapOf("fact" to p(s, "The fact")), listOf("fact")))
             put(fn("open_settings", "Open a system settings page (use for wifi/bluetooth, which cannot be toggled directly).", mapOf("page" to p(s, "page", listOf("main", "wifi", "bluetooth", "display", "sound", "apps", "battery", "location", "accessibility"))), listOf("page")))
+            put(fn("web_research", "Search the live web (Google) and get a short, source-backed answer. Use for any current/factual question, news, prices, comparisons, research. Never invent facts.", mapOf("query" to p(s, "What to research")), listOf("query")))
+            put(fn("write_code", "Generate a complete source file (html, css, js, py, kt, json, md, any text) from a description and save it in Downloads/Ultron on the phone. Use for building websites, apps, scripts, docs. One call per file.", mapOf("filename" to p(s, "File name with extension, e.g. index.html"), "description" to p(s, "Detailed spec of what the file must contain")), listOf("filename", "description")))
+            put(fn("create_note", "Save a note or to-do item.", mapOf("text" to p(s, "Note text")), listOf("text")))
+            put(fn("list_notes", "Read back the saved notes and to-dos."))
+            put(fn("add_calendar_event", "Open a prefilled calendar event form. After this, tap_text 'Save' to finish and verify.", mapOf(
+                "title" to p(s, "Event title"), "year" to p(i, "year"), "month" to p(i, "1-12"), "day" to p(i, "day of month"),
+                "hour" to p(i, "0-23"), "minute" to p(i, "0-59"), "duration_min" to p(i, "duration in minutes"), "notes" to p(s, "description")
+            ), listOf("title", "year", "month", "day", "hour", "minute")))
+            put(fn("search_contacts", "Find contacts by name and get their numbers.", mapOf("name" to p(s, "Name or part of it")), listOf("name")))
+            put(fn("compose_email", "Open an email draft (does not send it).", mapOf("to" to p(s, "Recipient email, may be empty"), "subject" to p(s, "Subject"), "body" to p(s, "Body")), listOf("subject", "body")))
+            put(fn("copy_text", "Copy text to the clipboard.", mapOf("text" to p(s, "Text")), listOf("text")))
+            put(fn("share_text", "Open the share sheet with some text.", mapOf("text" to p(s, "Text")), listOf("text")))
+            put(fn("device_info", "Phone model, Android version, free RAM, free storage, internet status."))
             put(fn("wait", "Wait a few seconds for a screen to load.", mapOf("seconds" to p(n, "1-10")), listOf("seconds")))
         }
     }

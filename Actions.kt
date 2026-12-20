@@ -1,6 +1,10 @@
 package com.ultron.assistant
 
 import android.Manifest
+import android.app.ActivityManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -11,6 +15,9 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Environment
+import android.os.StatFs
+import android.provider.CalendarContract
 import android.provider.AlarmClock
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
@@ -19,7 +26,9 @@ import android.provider.Settings
 import android.telephony.SmsManager
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
+import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Calendar
 
 object Actions {
     private val ctx: Context get() = UltronCore.app
@@ -69,6 +78,16 @@ object Actions {
         "camera_live" -> cameraLive(a.optBoolean("on", true), a.optString("camera", "front") != "back")
         "remember" -> { UltronCore.remember(a.optString("fact")); "saved" }
         "open_settings" -> openSettings(a.optString("page", "main"))
+        "web_research" -> UltronCore.brain.research(a.optString("query"))
+        "write_code" -> writeCode(a.optString("filename"), a.optString("description"))
+        "create_note" -> createNote(a.optString("text"))
+        "list_notes" -> listNotes()
+        "add_calendar_event" -> addEvent(a)
+        "search_contacts" -> searchContacts(a.optString("name"))
+        "compose_email" -> composeEmail(a.optString("to"), a.optString("subject"), a.optString("body"))
+        "copy_text" -> copyText(a.optString("text"))
+        "share_text" -> shareText(a.optString("text"))
+        "device_info" -> deviceInfo()
         "wait" -> { Thread.sleep(a.optInt("seconds", 1).coerceIn(1, 10) * 1000L); "waited" }
         else -> "ERROR: unknown tool $name"
     }
@@ -113,14 +132,14 @@ object Actions {
         val pkg = findPackage(name) ?: return "ERROR: '$name' naam ka app nahi mila"
         val i = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return "ERROR: app launch nahi ho sakta"
         ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        Thread.sleep(1200)
+        Thread.sleep(600)
         return "opened $name"
     }
 
     fun openUrl(raw: String): String {
         val u = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        Thread.sleep(800)
+        Thread.sleep(400)
         return "opened $u"
     }
 
@@ -137,7 +156,7 @@ object Actions {
             else -> Settings.ACTION_SETTINGS
         }
         ctx.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        Thread.sleep(800)
+        Thread.sleep(400)
         return "settings opened: $page"
     }
 
@@ -170,8 +189,8 @@ object Actions {
         val pkg = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { isInstalled(it) } ?: return "ERROR: WhatsApp installed nahi hai"
         val uri = Uri.parse("https://wa.me/${withCountry(number)}?text=${Uri.encode(message)}")
         ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        repeat(24) {
-            Thread.sleep(500)
+        repeat(48) {
+            Thread.sleep(250)
             if (svc.clickViewId("$pkg:id/send") || svc.clickDescription(listOf("Send", "भेजें"))) {
                 return "WhatsApp message $name ko bhej diya"
             }
@@ -257,6 +276,100 @@ object Actions {
         val st = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
         return "battery ${level * 100 / scale}%, ${if (charging) "charging" else "not charging"}"
+    }
+
+    // ---------- productivity / dev ----------
+    private fun createNote(text: String): String {
+        val arr = JSONArray(UltronCore.prefs.getString("notes", "[]"))
+        val stamp = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.ENGLISH).format(java.util.Date())
+        arr.put("$stamp - $text")
+        UltronCore.prefs.edit().putString("notes", arr.toString()).apply()
+        return "note saved"
+    }
+
+    private fun listNotes(): String {
+        val arr = JSONArray(UltronCore.prefs.getString("notes", "[]"))
+        if (arr.length() == 0) return "koi note nahi hai"
+        val sb = StringBuilder()
+        for (i in maxOf(0, arr.length() - 20) until arr.length()) sb.append(i + 1).append(". ").append(arr.getString(i)).append('\n')
+        return sb.toString()
+    }
+
+    private fun addEvent(a: JSONObject): String {
+        val c = Calendar.getInstance()
+        c.set(a.optInt("year"), a.optInt("month", 1) - 1, a.optInt("day", 1), a.optInt("hour", 9), a.optInt("minute", 0), 0)
+        val start = c.timeInMillis
+        val end = start + a.optInt("duration_min", 60) * 60000L
+        val i = Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI)
+            .putExtra(CalendarContract.Events.TITLE, a.optString("title"))
+            .putExtra(CalendarContract.Events.DESCRIPTION, a.optString("notes"))
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(i)
+        return "calendar form khul gaya, abhi saved nahi hai. tap_text 'Save' karke verify karo."
+    }
+
+    private fun searchContacts(q: String): String {
+        if (!granted(Manifest.permission.READ_CONTACTS)) return "ERROR: contacts permission nahi hai"
+        val out = ArrayList<String>()
+        ctx.contentResolver.query(
+            Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER),
+            Phone.DISPLAY_NAME + " LIKE ?", arrayOf("%$q%"), null
+        )?.use { c -> while (c.moveToNext() && out.size < 8) out.add(c.getString(0) + ": " + c.getString(1)) }
+        return if (out.isEmpty()) "koi contact nahi mila" else out.joinToString("\n")
+    }
+
+    private fun composeEmail(to: String, subject: String, body: String): String {
+        val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+            .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, body)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (to.isNotBlank()) i.putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+        ctx.startActivity(i)
+        return "email draft khul gaya, bheja nahi gaya"
+    }
+
+    private fun copyText(t: String): String {
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Ultron", t))
+        return "copied"
+    }
+
+    private fun shareText(t: String): String {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t)
+        ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return "share sheet khul gayi"
+    }
+
+    private fun deviceInfo(): String {
+        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val mi = ActivityManager.MemoryInfo(); am.getMemoryInfo(mi)
+        val st = StatFs(Environment.getDataDirectory().path)
+        return "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, RAM free ${mi.availMem shr 20}/${mi.totalMem shr 20} MB, " +
+            "storage free ${st.availableBytes shr 30}/${st.totalBytes shr 30} GB, internet ${if (UltronCore.isOnline()) "on" else "off"}"
+    }
+
+    private fun writeCode(fileName: String, spec: String): String {
+        val safe = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifEmpty { "ultron_file.txt" }
+        val code = UltronCore.brain.generateFile(safe, spec)
+        if (code.startsWith("ERROR")) return code
+        return "file saved at " + saveToDownloads(safe, code) + " (" + code.length + " chars). Code run/build nahi kiya gaya."
+    }
+
+    private fun saveToDownloads(name: String, text: String): String {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val cv = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                put(MediaStore.Downloads.RELATIVE_PATH, "Download/Ultron")
+            }
+            val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: throw RuntimeException("save fail")
+            ctx.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+            return "Downloads/Ultron/$name"
+        }
+        val dir = java.io.File(ctx.getExternalFilesDir(null), "Ultron"); dir.mkdirs()
+        val f = java.io.File(dir, name); f.writeText(text)
+        return f.path
     }
 
     // ---------- vision ----------

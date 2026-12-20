@@ -17,6 +17,7 @@ interface UiSink {
     fun memoryAdded(text: String)
     fun permission(id: String, granted: Boolean)
     fun toast(msg: String)
+    fun audioLevel(level: Float)
 }
 
 interface CameraSink {
@@ -66,6 +67,7 @@ object UltronCore {
         voice.wakeEnabled = wakeEnabled
         voice.onState = { s, t -> ui?.voiceState(s, t) }
         voice.onFinal = { text -> handleText(text) }
+        voice.onLevel = { l -> ui?.audioLevel(l) }
         voice.onWake = {
             speaker.stop()
             ui?.voiceState("listening", "Listening...")

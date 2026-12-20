@@ -92,6 +92,10 @@ class MainActivity : AppCompatActivity() {
         override fun permission(id: String, granted: Boolean) =
             js("onPermissionUpdate", JSONObject().put("permission", id).put("granted", granted))
 
+        override fun audioLevel(level: Float) {
+            web.post { web.evaluateJavascript("window.onAudioLevel && window.onAudioLevel($level)", null) }
+        }
+
         override fun toast(msg: String) {
             runOnUiThread { web.evaluateJavascript("window.onToast && window.onToast(${JSONObject.quote(msg)})", null) }
         }

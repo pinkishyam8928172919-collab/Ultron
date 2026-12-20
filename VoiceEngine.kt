@@ -21,6 +21,7 @@ class VoiceEngine(private val ctx: Context) {
     var onState: (String, String) -> Unit = { _, _ -> }
     var onFinal: (String) -> Unit = {}
     var onWake: () -> Unit = {}
+    var onLevel: (Float) -> Unit = {}
 
     private val wakeWords = listOf(
         "ultron", "altron", "ultran", "alteron", "oltron",
@@ -56,6 +57,9 @@ class VoiceEngine(private val ctx: Context) {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.packageName)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 300L)
         }
         try { r.startListening(i) } catch (_: Throwable) { mode = Mode.OFF; onState("idle", "") }
     }
@@ -93,7 +97,9 @@ class VoiceEngine(private val ctx: Context) {
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(p: Bundle?) { if (mode == Mode.COMMAND) onState("listening", "Listening...") }
         override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(v: Float) {}
+        override fun onRmsChanged(v: Float) {
+            if (mode == Mode.COMMAND) onLevel(((v + 2f) / 12f).coerceIn(0f, 1f))
+        }
         override fun onBufferReceived(b: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onEvent(t: Int, p: Bundle?) {}

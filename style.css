@@ -1023,3 +1023,14 @@
         }
 
         .toast.show { opacity: 1; }
+
+/* ===== Waveform line above mic (replaces the caption pill) ===== */
+.caption-pill, .caption-pill.visible { display: none !important; }
+.wave-line {
+    display: block;
+    align-self: center;
+    width: min(300px, 78vw);
+    height: 48px;
+    margin: 0 auto 14px;
+    pointer-events: none;
+}
