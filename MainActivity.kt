@@ -305,7 +305,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun hasApiKey(): Boolean = UltronCore.apiKey().isNotBlank()
         @JavascriptInterface fun saveApiKey(k: String) { UltronCore.saveApiKey(k) }
         @JavascriptInterface fun saveElevenLabs(key: String, male: String, female: String) { UltronCore.saveEleven(key, male, female) }
-        @JavascriptInterface fun toggleMute(): Boolean { UltronCore.setMuted(!UltronCore.muted); return UltronCore.muted }
+        @JavascriptInterface fun toggleMute(): Boolean { UltronCore.applyMuted(!UltronCore.muted); return UltronCore.muted }
         @JavascriptInterface fun toggleCamera(): Boolean {
             if (!UltronCore.camMode && !granted(Manifest.permission.CAMERA)) {
                 requestPermission("camera")

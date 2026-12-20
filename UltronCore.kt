@@ -266,7 +266,7 @@ object UltronCore {
         return out
     }
 
-    fun setMuted(m: Boolean) {
+    fun applyMuted(m: Boolean) {
         muted = m
         if (m) speaker.stop()
         ui?.voiceState(if (m) "muted" else "unmuted", "")
