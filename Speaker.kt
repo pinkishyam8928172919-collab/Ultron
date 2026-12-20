@@ -158,7 +158,7 @@ class Speaker(ctx: Context) : TextToSpeech.OnInitListener {
 
     private fun speakInternal(raw: String, done: () -> Unit, allowEleven: Boolean) {
         val text = raw.replace(Regex("[*_`#]"), "").trim()
-        if (text.isEmpty()) { done(); return }
+        if (text.isEmpty() || UltronCore.muted) { done(); return }
         if (allowEleven && UltronCore.elevenReady() && UltronCore.isOnline()) {
             speakEleven(text, done) { speakInternal(raw, done, false) }
             return

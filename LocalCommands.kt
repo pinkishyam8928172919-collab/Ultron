@@ -15,6 +15,8 @@ object LocalCommands {
             val res = Actions.run("update_app", JSONObject())
             return r(if (res.startsWith("ERROR")) res.removePrefix("ERROR: ") else "Update download ho raha hai.", "update_app")
         }
+        if (has(t, "unmute", "awaaz chalu", "awaz chalu", "voice on", "bolna shuru")) { UltronCore.setMuted(false); return r("Awaaz chalu.", "unmute") }
+        if (has(t, "mute", "awaaz band", "awaz band", "voice off", "chup")) { UltronCore.setMuted(true); return r("Mute kar diya.", "mute") }
         val tile = when {
             has(t, "wifi", "wi-fi", "वाईफाई", "वाई-फाई") -> "wifi"
             has(t, "bluetooth", "ब्लूटूथ") -> "bluetooth"

@@ -1034,3 +1034,24 @@
     margin: 0 auto 14px;
     pointer-events: none;
 }
+
+/* mute (left) + live camera (right) beside the mic */
+.mic-row { display: flex; align-items: center; justify-content: center; gap: 30px; }
+.side-btn {
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1.5px solid rgba(var(--accent-rgb), 0.5);
+    background: rgba(8, 6, 12, 0.92);
+    color: #ffffff;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s ease, background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.side-btn:active { transform: scale(0.92); }
+.side-btn.on {
+    background: radial-gradient(circle at 50% 50%, var(--accent), rgba(var(--accent-rgb), 0.55) 80%);
+    border-color: #ffffff;
+    box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.75);
+}
+.side-btn .mute-slash { opacity: 0; }
+#btn-mute.on .mute-slash { opacity: 1; }
+#btn-mute.on .mute-waves { opacity: 0; }

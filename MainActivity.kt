@@ -305,6 +305,16 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun hasApiKey(): Boolean = UltronCore.apiKey().isNotBlank()
         @JavascriptInterface fun saveApiKey(k: String) { UltronCore.saveApiKey(k) }
         @JavascriptInterface fun saveElevenLabs(key: String, male: String, female: String) { UltronCore.saveEleven(key, male, female) }
+        @JavascriptInterface fun toggleMute(): Boolean { UltronCore.setMuted(!UltronCore.muted); return UltronCore.muted }
+        @JavascriptInterface fun toggleCamera(): Boolean {
+            if (!UltronCore.camMode && !granted(Manifest.permission.CAMERA)) {
+                requestPermission("camera")
+                UltronCore.ui?.toast("Camera permission do, phir dobara dabao")
+                return false
+            }
+            return UltronCore.setCameraMode(!UltronCore.camMode)
+        }
+        @JavascriptInterface fun flipCamera() { UltronCore.flipCamera() }
         @JavascriptInterface fun updateApp() {
             Thread {
                 val r = Actions.run("update_app", JSONObject())

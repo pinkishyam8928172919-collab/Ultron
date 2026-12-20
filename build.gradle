@@ -35,6 +35,12 @@ android {
     lint { abortOnError false }
 }
 
+tasks.register('copyLogo', Copy) {
+    from rootProject.file('ic_launcher_logo.png')
+    into file('src/main/res/drawable')
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn 'copyLogo' }
+
 dependencies {
     def camerax = "1.3.4"
     implementation 'androidx.core:core-ktx:1.13.1'

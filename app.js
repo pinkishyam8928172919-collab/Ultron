@@ -381,6 +381,41 @@
             } else { showToast('UPDATE ONLY IN THE APP'); }
         });
 
+        // Mute (left of mic) and live camera (right of mic)
+        const muteBtn = document.getElementById('btn-mute');
+        const camBtn = document.getElementById('btn-cam');
+        function setMuteUI(on) { muteBtn.classList.toggle('on', !!on); }
+        function setCamUI(on) { camBtn.classList.toggle('on', !!on); }
+        muteBtn.addEventListener('click', () => {
+            let on = !muteBtn.classList.contains('on');
+            if (hasNative() && typeof window.UltronNative.toggleMute === 'function') {
+                try { on = !!window.UltronNative.toggleMute(); } catch {}
+            }
+            setMuteUI(on);
+            showToast(on ? 'VOICE MUTED' : 'VOICE ON');
+        });
+        let camPress = null, camLong = false;
+        camBtn.addEventListener('pointerdown', () => {
+            camLong = false;
+            camPress = setTimeout(() => {
+                camLong = true;
+                if (hasNative() && typeof window.UltronNative.flipCamera === 'function') {
+                    try { window.UltronNative.flipCamera(); showToast('CAMERA FLIPPED'); } catch {}
+                }
+            }, 600);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => camBtn.addEventListener(ev, () => clearTimeout(camPress)));
+        camBtn.addEventListener('click', () => {
+            if (camLong) { camLong = false; return; }
+            if (hasNative() && typeof window.UltronNative.toggleCamera === 'function') {
+                try {
+                    const on = !!window.UltronNative.toggleCamera();
+                    setCamUI(on);
+                    if (on) showToast('LIVE CAMERA ON. Hold the button to flip.');
+                } catch {}
+            } else { showToast('CAMERA WORKS IN THE APP'); }
+        });
+
         // Voice Core + Sliders
         const speedSlider = document.getElementById('voice-speed-slider');
         const volSlider = document.getElementById('voice-vol-slider');
@@ -815,6 +850,8 @@
         // Exposed Android WebView Callbacks
         window.onVoiceState = function(payload = {}) {
             const st = (payload.state || 'idle').toLowerCase();
+            if (st === 'muted' || st === 'unmuted') { setMuteUI(st === 'muted'); return; }
+            if (st === 'cam_on' || st === 'cam_off') { setCamUI(st === 'cam_on'); return; }
             if (st === 'mic_on') { micOn = true; setVoicePhase('listening', ''); return; }
             if (st === 'mic_off') { micOn = false; setVoicePhase('idle', ''); return; }
             const txt = payload.transcript

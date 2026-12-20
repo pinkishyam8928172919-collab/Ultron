@@ -40,6 +40,9 @@ object UltronCore {
     @Volatile var ui: UiSink? = null
     @Volatile var camera: CameraSink? = null
     @Volatile var live = false
+    @Volatile var muted = false
+    @Volatile var camMode = false
+    @Volatile var camFront = false
     @Volatile var convo = false   // mic toggle ON: keep listening until the user turns it off
 
     @Volatile var core = "male"
@@ -261,6 +264,30 @@ object UltronCore {
         cam.capture(front) { out = it; latch.countDown() }
         latch.await(10, TimeUnit.SECONDS)
         return out
+    }
+
+    fun setMuted(m: Boolean) {
+        muted = m
+        if (m) speaker.stop()
+        ui?.voiceState(if (m) "muted" else "unmuted", "")
+    }
+
+    fun setCameraMode(on: Boolean): Boolean {
+        if (on) {
+            val cam = ensureCamera() ?: return false
+            camMode = true
+            cam.setPreview(camFront, true)
+        } else {
+            camMode = false
+            camera?.setPreview(true, false)
+        }
+        ui?.voiceState(if (camMode) "cam_on" else "cam_off", "")
+        return camMode
+    }
+
+    fun flipCamera() {
+        camFront = !camFront
+        if (camMode) camera?.setPreview(camFront, true)
     }
 
     fun startLive(front: Boolean) {

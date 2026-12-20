@@ -178,6 +178,14 @@
 
             <canvas id="wave-line" class="wave-line" width="560" height="96"></canvas>
 
+            <div class="mic-row">
+            <button id="btn-mute" class="side-btn" aria-label="Mute Ultron voice">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
+                    <path class="mute-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"></path>
+                    <line class="mute-slash" x1="3" y1="3" x2="21" y2="21"></line>
+                </svg>
+            </button>
             <div class="mic-wrap">
                 <span class="mic-ring"></span>
                 <span class="mic-ring"></span>
@@ -188,6 +196,13 @@
                         <line x1="12" y1="19" x2="12" y2="22"></line>
                     </svg>
                 </button>
+            </div>
+            <button id="btn-cam" class="side-btn" aria-label="Live camera">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"></path>
+                    <circle cx="12" cy="13" r="3.4"></circle>
+                </svg>
+            </button>
             </div>
         </footer>
 
