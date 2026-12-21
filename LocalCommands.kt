@@ -11,6 +11,8 @@ object LocalCommands {
         val t = raw.trim().lowercase().trimEnd('.', '!', '?', '।')
         if (t.split(" ").size > 6) return null
 
+        if (has(t, "timing on", "timing chalu")) { UltronCore.prefs.edit().putBoolean("timing", true).apply(); return r("Timing on.", "timing") }
+        if (has(t, "timing off", "timing band")) { UltronCore.prefs.edit().putBoolean("timing", false).apply(); return r("Timing off.", "timing") }
         if (has(t, "update karo", "app update", "update app", "naya version", "ultron update", "apdate")) {
             val res = Actions.run("update_app", JSONObject())
             return r(if (res.startsWith("ERROR")) res.removePrefix("ERROR: ") else "Update download ho raha hai.", "update_app")

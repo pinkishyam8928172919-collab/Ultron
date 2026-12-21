@@ -97,7 +97,7 @@ class Speaker(ctx: Context) : TextToSpeech.OnInitListener {
                 conn.doOutput = true
                 conn.setRequestProperty("xi-api-key", UltronCore.elevenKey())
                 conn.setRequestProperty("Content-Type", "application/json")
-                val body = JSONObject().put("text", text).put("model_id", "eleven_turbo_v2_5")
+                val body = JSONObject().put("text", text).put("model_id", "eleven_flash_v2_5")
                     .put("voice_settings", JSONObject().put("stability", 0.5).put("similarity_boost", 0.75)
                         .put("style", 0.15).put("use_speaker_boost", true)
                         .put("speed", (UltronCore.rate * 1.12).coerceIn(0.7, 1.2)))
@@ -129,7 +129,7 @@ class Speaker(ctx: Context) : TextToSpeech.OnInitListener {
                         if (n < 0) break
                         val tot = have + n
                         val even = tot and 1.inv()
-                        if (even > 0) { tr.write(buf, 0, even); frames += even / 2; played = true }
+                        if (even > 0) { tr.write(buf, 0, even); frames += even / 2; if (!played) UltronCore.onFirstAudio(); played = true }
                         if (tot > even) { buf[0] = buf[even]; have = 1 } else have = 0
                     }
                 }

@@ -30,6 +30,14 @@ data class BrainResult(val reply: String, val engine: String, val action: String
 object UltronCore {
     lateinit var app: Context
     lateinit var prefs: SharedPreferences
+    @Volatile var tStart = 0L
+    @Volatile var tBrain = 0L
+    fun onFirstAudio() {
+        if (!prefs.getBoolean("timing", false) || tBrain == 0L) return
+        val now = System.currentTimeMillis()
+        ui?.toast("AI: ${tBrain - tStart}ms, voice: ${now - tBrain}ms")
+        tBrain = 0L
+    }
     lateinit var voice: VoiceEngine
     lateinit var speaker: Speaker
     lateinit var brain: Brain
@@ -224,12 +232,14 @@ object UltronCore {
             return
         }
         ui?.voiceState("thinking", text)
+        tStart = System.currentTimeMillis(); tBrain = 0L
         exec.execute {
             val r = try {
                 brain.process(text)
             } catch (e: Throwable) {
                 BrainResult("Kuch gadbad ho gayi: ${e.message}", "ERROR", "NONE")
             }
+            tBrain = System.currentTimeMillis()
             ui?.response(r.reply, r.engine, r.action, isOnline())
             speaker.speak(r.reply) {
                 if (convo) {

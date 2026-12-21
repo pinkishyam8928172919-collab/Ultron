@@ -11,7 +11,7 @@ import java.util.Locale
 
 class Brain {
     private val history = ArrayList<JSONObject>()
-    @Volatile private var models = listOf("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash")
+    @Volatile private var models = listOf("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash")
     @Volatile private var listed = false
     @Volatile private var modelIdx = 0
     private val TERMINAL = setOf(
